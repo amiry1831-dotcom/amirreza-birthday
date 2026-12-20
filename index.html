@@ -91,9 +91,10 @@ html:not(.js) #game,html:not(.js) #party,html:not(.js) .mute,html:not(.js) #fade
   <div class="tap" id="tapHint" hidden>بزن تا بپره!</div>
   <div class="intro" id="intro">
     <div class="to" id="to" hidden></div>
-    <h1>سلام! اول یه ۴۲ کیلومتر با هم بدویم</h1>
-    <p class="how">هر جا به مانع رسیدیم، <b>روی صفحه بزن</b> تا امیررضا بپره. اگه نپره، می‌خوره زمین و باید از اول بدویم!</p>
+    <h1 id="introTitle">سلام! اول یه ۴۲ کیلومتر با هم بدویم</h1>
+    <p class="how" id="introHow">هر جا به مانع رسیدیم، <b>روی صفحه بزن</b> تا امیررضا بپره. اگه نپره، می‌خوره زمین و باید از اول بدویم!</p>
     <button class="btn" id="goBtn">باشه، بزن بریم!</button>
+    <div class="row" id="backRow" hidden><button class="btn" id="seeGuests">دیدن مهمون‌ها</button><button class="btn w" id="runAgain">دویدن ۴۲ کیلومتر</button></div>
     <div class="small">صدای گوشی‌ت رو زیاد کن</div>
   </div>
   <div class="note" id="note" role="status"><b>یادت نره!</b><span>روی صفحه بزن تا بپره و برسیم به خط پایان</span></div>
@@ -573,7 +574,7 @@ function report(yes){
   }catch(e){}
 }
 function answer(yes,quiet){
-  if(!quiet)report(yes);
+  if(!quiet){report(yes);try{localStorage.setItem("amirreza-bday-rsvp",yes?"yes":"no")}catch(e){}}
   rsvp=yes;
   $("ansTitle").textContent=yes?"ایول! پس می‌بینمت":"حیف شد…";
   $("ansText").textContent=yes?"جوابت برای امیررضا ثبت شد.":"جوابت برای امیررضا ثبت شد. اگه برنامه‌ت عوض شد، بازم می‌تونی «میام» رو بزنی!";
@@ -611,6 +612,26 @@ function fall(){
 }
 
 /* after a republish, come back to the TV (sound waits for a tap) */
+/* someone who already said they're coming gets two doors on the way back in */
+function welcomeBack(){
+  if(stage!=="intro"||!$("backRow").hidden)return;
+  $("introTitle").textContent="خوش برگشتی! حالا چی کار کنیم؟";
+  $("introHow").hidden=true;$("goBtn").hidden=true;$("backRow").hidden=false;
+}
+$("runAgain").onclick=e=>{e.stopPropagation();start()};
+$("seeGuests").onclick=e=>{
+  e.stopPropagation();if(stage!=="intro")return;
+  unlock();$("mute").hidden=false;finished=true;
+  stage="party";$("game").hidden=true;$("party").hidden=false;scrollTo(0,0);play();show(3,true);
+  $("ansTitle").textContent="کیا میان؟";
+  $("ansText").textContent="تو هم توی لیستی! اگه برنامه‌ت عوض شد، می‌تونی دوباره «میام» یا «نمیام» رو بزنی.";
+  showGoers();open("card3");snap();
+};
+try{if(localStorage.getItem("amirreza-bday-rsvp")==="yes")welcomeBack()}catch(e){}
+if(name)fetch(LIST+"&t="+Date.now()).then(r=>r.text()).then(t=>{
+  let last="";parseCSV(t).slice(1).forEach(r=>{if((r[2]||"").trim()===name)last=(r[1]||"").trim()});
+  if(last==="میام")welcomeBack();
+}).catch(()=>{});
 function boot(d){if(d&&d.stage==="party"){muted=true;audio.muted=true;$("waves").style.display="none";$("mute").hidden=false;stage="party";$("game").hidden=true;$("party").hidden=false;show(d.scene||1,false);if(d.rsvp!=null)answer(d.rsvp,true)}}
 const HOT=window.claude&&window.claude.hot;if(HOT&&HOT.ready)HOT.ready(boot);else boot((HOT&&HOT.data)||{});
 }

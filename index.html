@@ -203,6 +203,11 @@ html:not(.js) #game,html:not(.js) #party,html:not(.js) .mute,html:not(.js) #fade
 .bib .who{background:#1d3fb8;color:#fff;font-weight:800;font-size:18px;padding:3px}
 .bib .when{background:var(--red);color:var(--yel);font-family:Lal;font-size:clamp(20px,6vw,26px);padding:6px}
 .addr{background:#fff;border:3px solid var(--ink);border-radius:14px;padding:12px 14px;font-weight:600;line-height:1.8}
+#goers{display:grid;gap:8px;justify-items:center;width:100%}
+#goers[hidden]{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:26em}
+.chip{background:var(--yel);color:var(--ink);border:2px solid var(--ink);border-radius:99px;padding:3px 14px;font-weight:800;font-size:16px;box-shadow:2px 2px 0 var(--ink)}
+.chip.me{background:var(--teal);color:#fff}
 .kick{font-weight:800;color:var(--red);font-size:17px}
 #confetti{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:50}
 .mute{position:fixed;z-index:45;top:calc(52px + env(safe-area-inset-top));right:14px;width:46px;height:46px;border-radius:50%;border:3px solid var(--ink);background:#fff;color:var(--ink);display:grid;place-items:center;cursor:pointer}
@@ -230,7 +235,8 @@ html:not(.js) #game,html:not(.js) #party,html:not(.js) .mute,html:not(.js) #fade
 </div>
 <div class="sheet" id="card3" role="dialog" aria-label="جواب">
   <h2 id="ansTitle">ایول! پس می‌بینمت</h2>
-  <p id="ansText">اگه میشه یه خبر به امیررضا بده که میای.</p>
+  <p id="ansText">جوابت برای امیررضا ثبت شد.</p>
+  <div id="goers" hidden><p class="small" style="font-weight:800;margin:0" id="goersTitle">تا الان اینا میان:</p><div class="chips" id="goersList"></div></div>
   <p class="small" style="font-weight:800">تا تولد مونده</p>
   <div class="count" id="partyCount"></div>
   <button class="btn w" id="closeAns">باشه</button>
@@ -532,6 +538,31 @@ $("noBtn").onclick=e=>{
   answer(false);
 };
 $("yesBtn").onclick=()=>{burst(["#ffc93c","#e8262b","#fff","#1fb3aa","#ff7aa2"]);answer(true)};
+/* who is coming: read from the published responses sheet */
+const LIST="https://docs.google.com/spreadsheets/d/e/2PACX-1vQmmm83h40SQ0z4tuGGrb6expvnxTRgZET1WpprV9NYbhie2xEAWGQNyYYYJW_cfqfzCIhXTOX23X3M/pub?output=csv";
+function parseCSV(t){
+  const rows=[];let row=[],f="",q=false;
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;else if(c===","){row.push(f);f=""}else if(c==="\n"){row.push(f);rows.push(row);row=[];f=""}else if(c!=="\r")f+=c}
+  if(f||row.length){row.push(f);rows.push(row)}
+  return rows;
+}
+function showGoers(){
+  const box=$("goers"),list=$("goersList");box.hidden=false;
+  const draw=names=>{
+    list.textContent="";
+    names.forEach(n=>{const s=document.createElement("span");s.className="chip"+(n===name?" me":"");s.textContent=n===name?n+" (خودت)":n;list.appendChild(s)});
+    $("goersTitle").textContent=names.length<=1&&name?"اولین نفری هستی که میای!":"تا الان این "+fa(names.length)+" نفر میان:";
+  };
+  draw(name?[name]:[]);
+  fetch(LIST+"&t="+Date.now()).then(r=>r.text()).then(t=>{
+    const last=new Map();
+    parseCSV(t).slice(1).forEach(r=>{const n=(r[2]||"").trim(),a=(r[1]||"").trim();if(!n||/تست|بدون اسم/.test(n))return;last.delete(n);last.set(n,a)});
+    if(name){last.delete(name);last.set(name,"میام")}
+    draw([...last].filter(([n,a])=>a==="میام").map(([n])=>n));
+  }).catch(()=>{});
+}
 /* each answer lands in Amirreza's Google Form (and its sheet) */
 const FORM="https://docs.google.com/forms/d/e/1FAIpQLSdlq4zmYmU3wcNj4abzOmLAjDe1aJmVfBZxl6-g0cBzTJThkw/formResponse";
 function report(yes){
@@ -545,7 +576,8 @@ function answer(yes,quiet){
   if(!quiet)report(yes);
   rsvp=yes;
   $("ansTitle").textContent=yes?"ایول! پس می‌بینمت":"حیف شد…";
-  $("ansText").textContent=yes?"اگه میشه یه خبر به امیررضا بده که میای.":"اگه میشه یه خبر به امیررضا بده که نمیای، که برنامه‌ش رو بچینه.";
+  $("ansText").textContent=yes?"جوابت برای امیررضا ثبت شد.":"جوابت برای امیررضا ثبت شد. اگه برنامه‌ت عوض شد، بازم می‌تونی «میام» رو بزنی!";
+  if(yes)showGoers();else $("goers").hidden=true;
   tick();
   open("card3");snap();
 }

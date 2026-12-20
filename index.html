@@ -532,7 +532,17 @@ $("noBtn").onclick=e=>{
   answer(false);
 };
 $("yesBtn").onclick=()=>{burst(["#ffc93c","#e8262b","#fff","#1fb3aa","#ff7aa2"]);answer(true)};
-function answer(yes){
+/* each answer lands in Amirreza's Google Form (and its sheet) */
+const FORM="https://docs.google.com/forms/d/e/1FAIpQLSdlq4zmYmU3wcNj4abzOmLAjDe1aJmVfBZxl6-g0cBzTJThkw/formResponse";
+function report(yes){
+  try{
+    const body=new URLSearchParams();body.append("entry.537554660",yes?"میام":"نمیام");body.append("entry.521430775",name||"بدون اسم (لینک عمومی)");
+    if(window.fetch)fetch(FORM,{method:"POST",mode:"no-cors",keepalive:true,body}).catch(()=>{try{navigator.sendBeacon&&navigator.sendBeacon(FORM,body)}catch(e){}});
+    else if(navigator.sendBeacon)navigator.sendBeacon(FORM,body);
+  }catch(e){}
+}
+function answer(yes,quiet){
+  if(!quiet)report(yes);
   rsvp=yes;
   $("ansTitle").textContent=yes?"ایول! پس می‌بینمت":"حیف شد…";
   $("ansText").textContent=yes?"اگه میشه یه خبر به امیررضا بده که میای.":"اگه میشه یه خبر به امیررضا بده که نمیای، که برنامه‌ش رو بچینه.";
@@ -569,7 +579,7 @@ function fall(){
 }
 
 /* after a republish, come back to the TV (sound waits for a tap) */
-function boot(d){if(d&&d.stage==="party"){muted=true;audio.muted=true;$("waves").style.display="none";$("mute").hidden=false;stage="party";$("game").hidden=true;$("party").hidden=false;show(d.scene||1,false);if(d.rsvp!=null)answer(d.rsvp)}}
+function boot(d){if(d&&d.stage==="party"){muted=true;audio.muted=true;$("waves").style.display="none";$("mute").hidden=false;stage="party";$("game").hidden=true;$("party").hidden=false;show(d.scene||1,false);if(d.rsvp!=null)answer(d.rsvp,true)}}
 const HOT=window.claude&&window.claude.hot;if(HOT&&HOT.ready)HOT.ready(boot);else boot((HOT&&HOT.data)||{});
 }
 </script>
